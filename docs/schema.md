@@ -1,9 +1,5 @@
 # Data Schema v1
 
-**Status:** frozen on 15/11/2026. After this date, any change to a field name, file shape or shared state name must be announced to all four members before it is made.
-
-Owner: Phương (team leader). Exports: Lợi (`centrality.json`, `cluster_order.json`). Readers: Tín, Đạt.
-
 ---
 
 ## 1. Files
@@ -17,7 +13,8 @@ Owner: Phương (team leader). Exports: Lợi (`centrality.json`, `cluster_order
 | `data/processed/summary.csv` | `build_dataset.py` | `timeline.js` | Average correlation per window and mode |
 | `data/processed/network_data.json` | `build_dataset.py` | **the web** | Main file, schema below |
 | `data/processed/centrality.json` | `src/export_centrality.py` (Lợi) | `js/data.js` (ranking, Analysis) | Schema in section 3. Pre-computed, 9 thresholds |
-| `data/processed/cluster_order.json` | Lợi | `matrix.js` | Schema in section 4 (due 26/11) |
+| `data/processed/cluster_order.json` | `src/export_clusters.py` (Lợi) | `matrix.js` | Schema in section 4 |
+| `data/processed/sensitivity.json` | `src/sensitivity.py` (Lợi) | Analysis tab (Q4) | Section 4b |
 | `js/data_bundle.js` | `src/make_bundle.py` | `index.html` (file:// mode) | Generated. Re-run after any change in `data/processed/` |
 
 Rule: `data/raw/` is immutable. Every processing step writes to `data/processed/`.
@@ -146,6 +143,8 @@ How the web uses it (`DSDV.data.metrics()` in `js/data.js`):
 ```
 python src/build_dataset.py
 python src/export_centrality.py
+python src/export_clusters.py
+python src/sensitivity.py
 python src/make_bundle.py
 ```
 
@@ -153,17 +152,34 @@ Then run `python src/make_bundle.py --check`; it must print `OK: bundle matches 
 
 ---
 
-## 4. `cluster_order.json` (Lợi, due 26/11)
+## 4. `cluster_order.json` (Lợi, `src/export_clusters.py`, merged 27/11)
 
 ```json
 {
-  "meta": { "method": "describe how the clusters were found" },
-  "order": ["VCB", "BID", "CTG", "..."],
-  "cluster": { "VCB": 0, "BID": 0, "TCB": 1 }
+  "meta": {
+    "method": "...", "mode": "residual", "windows_used": 61, "period": ["2021-12-02", "2026-09-30"],
+    "k": 3, "silhouette": {"2": 0.054, "3": 0.0543, "...": 0},
+    "stability_ari": {"description": "...", "median": 0.409, "p25": 0.169, "p75": 0.557},
+    "within_cluster_avg_corr": 0.2117, "between_cluster_avg_corr": 0.0933,
+    "clusters": [ { "id": 0, "banks": ["VCB", "BID", "CTG"], "size": 3, "within_avg_corr": 0.2191, "groups": ["state"] } ],
+    "note": "...", "generated_by": "src/export_clusters.py"
+  },
+  "order": ["VCB", "BID", "CTG", "HDB", "..."],
+  "cluster": { "VCB": 0, "BID": 0, "HDB": 1 }
 }
 ```
 
-`order` lists all 19 bank ids in the order the matrix should draw them. `cluster` maps a bank id to a cluster number.
+`order` lists all 19 bank ids in the order the matrix draws them. `cluster` maps a bank id to a cluster number. `meta.clusters` describes each cluster.
+
+Method: average-linkage clustering on the mean residual correlation over the 61 windows where all 19 banks have data; k = 2 to 6 chosen by silhouette. Result: k = 3 ({VCB, BID, CTG}, 15 other banks, {EIB} alone).
+
+**Read with care.** Silhouette is 0.054 and the median stability (ARI) is 0.41, so the clusters are weak and unstable. Describe them as a tendency, not as proven groups.
+
+---
+
+## 4b. `sensitivity.json` (Lợi, `src/sensitivity.py`, merged 27/11)
+
+Pre-computed Q4 results: thresholds 0.30 to 0.70 and window lengths 120 / 250 / 500. Tables and figures are in `docs/sensitivity/`. Optional file: the web loads it if present.
 
 ---
 
@@ -249,3 +265,4 @@ Rule: selecting a bank in any view sets `selectedBank`, and every view must high
 | 15/11/2026 | Schema v1 frozen | Phương |
 | 19/11/2026 | Section 5 filled: definition, per-bank evidence, MBB and STB borderline notes | Phương |
 | 15/11/2026 | Section 3 rewritten to match the exported `centrality.json` (threshold grid, three modes); regenerate order added | Phương |
+| 28/11/2026 | Section 4 rewritten to the exported `cluster_order.json`; section 4b `sensitivity.json` added; regenerate order extended | Phương |
