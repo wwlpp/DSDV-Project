@@ -8,8 +8,8 @@
  *   node fill   = ownership group (DSDV.ui.GROUP_COLORS, D4); grey dashed = no data (N/A)
  *   node radius ∝ √PageRank, fixed domain so sizes are comparable across windows
  *   edge width  ∝ correlation, edge colour = mode colour (DSDV.ui.COLORS)
- * Visual attributes are set inline (not by CSS class) so PNG export keeps them. */
-window.DSDV = window.DSDV || {};
+ * Visual attributes are set inline (not by CSS class) so PNG export keeps them.. */
+window.DSDV = window.DSDV || {}; 
 DSDV.views = DSDV.views || {};
 
 DSDV.views.network = (function () {
