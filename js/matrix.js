@@ -1,9 +1,9 @@
-/* Matrix view (M6 + S1) — plan v3 D3/D4.
+/* Matrix view (M6 + S1 + M7) — plan v3 D3/D4/D8.
  * 19x19 data join, one shared diverging scale for both modes: reversed RdBu,
  * domain [-0.8, 0, 0.8], clamped (negative = blue, positive = red).
- * Null cells are striped (never near-white, which would read as 0); diagonal is
- * dark grey with a dash. Cell click -> selectedPair + pair panel with sparkline.
- * Ordering in P3A is the D8 default (state -> private, A-Z); the selector lands in P3B. */
+ * Null cells are striped; diagonal is dark grey with a dash.
+ * Cell click -> selectedPair + pair panel with sparkline.
+ * Ordering: group (default), PageRank (locked during Play), cluster, name. */
 window.DSDV = window.DSDV || {};
 DSDV.views = DSDV.views || {};
 
@@ -18,10 +18,12 @@ DSDV.views.matrix = (function () {
   const color = d3.scaleDiverging(t => d3.interpolateRdBu(1 - t))
     .domain([-0.8, 0, 0.8]).clamp(true);
 
-  let host = null, svg = null, cellsG = null, outlineG = null;
-  let cellSel = null, rowSel = null, colSel = null;
+  let host = null, svg = null, cellsG = null, outlineG = null, boundaryG = null;
+  let cellSel = null, rowSel = null, colSel = null, diagSel = null;
   let order = [], pos = {}, grid = 0;
-  let titleEl = null, panel = null, spark = null, sparkY = null;
+  let titleEl = null, noteEl = null, panel = null, spark = null, sparkY = null;
+  let orderSelect = null, lockEl = null;
+  let orderMode = 'group', lockedOrder = null, wasPlaying = false;
 
   function groupOrder() {
     const banks = data().banks();
@@ -30,8 +32,97 @@ DSDV.views.matrix = (function () {
     return byGroup('state').concat(byGroup('private'));
   }
 
+  function nameOrder() { return data().bankIds().slice().sort(); }
+
+  function clusterOrder() {
+    const c = data().clusterOrder();
+    return c && Array.isArray(c.order) && c.order.length ? c.order.slice() : groupOrder();
+  }
+
+  function pagerankOrder(s) {
+    const m = data().metrics(s.windowIndex, s);
+    const ids = data().bankIds();
+    const active = ids.filter(id => m.pagerank[id] != null)
+      .sort((a, b) => m.pagerank[b] - m.pagerank[a] || a.localeCompare(b));
+    const inactive = ids.filter(id => m.pagerank[id] == null).sort();
+    return active.concat(inactive);
+  }
+
+  function computeOrder(mode, s) {
+    if (mode === 'name') return nameOrder();
+    if (mode === 'cluster') return clusterOrder();
+    if (mode === 'pagerank') return lockedOrder || pagerankOrder(s);
+    return groupOrder();
+  }
+
   function cellXY(d) {
     return { x: LBL + pos[d.c] * STEP, y: TOP + pos[d.r] * STEP };
+  }
+
+  function setOrder(next) {
+    order = next;
+    pos = {};
+    order.forEach((id, k) => { pos[id] = k; });
+    if (!cellSel) return;
+    cellSel.attr('x', d => cellXY(d).x).attr('y', d => cellXY(d).y);
+    diagSel.attr('x', id => LBL + pos[id] * STEP + CELL / 2)
+      .attr('y', id => TOP + pos[id] * STEP + CELL / 2);
+    rowSel.select('rect').attr('y', id => TOP + pos[id] * STEP + CELL / 2 - 6);
+    rowSel.select('text').attr('y', id => TOP + pos[id] * STEP + CELL / 2);
+    colSel.select('text').attr('x', id => LBL + pos[id] * STEP + CELL / 2);
+    colSel.select('rect').attr('x', id => LBL + pos[id] * STEP + CELL / 2 - 6);
+    renderBoundaries();
+  }
+
+  function renderBoundaries() {
+    if (!boundaryG) return;
+    const cuts = [];
+    if (orderMode === 'group') {
+      const groups = {};
+      data().banks().forEach(b => { groups[b.id] = b.group; });
+      for (let k = 1; k < order.length; k++) {
+        if (groups[order[k - 1]] !== groups[order[k]]) cuts.push(k);
+      }
+    } else if (orderMode === 'cluster') {
+      const c = data().clusterOrder();
+      if (c && c.cluster) {
+        for (let k = 1; k < order.length; k++) {
+          if (c.cluster[order[k - 1]] !== c.cluster[order[k]]) cuts.push(k);
+        }
+      }
+    }
+    const lines = [];
+    cuts.forEach(k => {
+      const p = LBL + k * STEP - GAP / 2;
+      const q = TOP + k * STEP - GAP / 2;
+      lines.push({ key: 'v' + k, x1: p, x2: p, y1: TOP, y2: TOP + grid });
+      lines.push({ key: 'h' + k, x1: LBL, x2: LBL + grid, y1: q, y2: q });
+    });
+    boundaryG.selectAll('line').data(lines, d => d.key).join('line')
+      .attr('x1', d => d.x1).attr('x2', d => d.x2)
+      .attr('y1', d => d.y1).attr('y2', d => d.y2);
+  }
+
+  function orderNote() {
+    if (orderMode === 'pagerank') {
+      return 'Order: PageRank in the current window; locked while Play is running. ' +
+        'Null banks stay at the bottom.';
+    }
+    if (orderMode === 'cluster') {
+      return 'Order: fixed cluster order from cluster_order.json (residual, full-data windows). ' +
+        'Clusters are weak/unstable; read as a tendency, not proven groups.';
+    }
+    if (orderMode === 'name') return 'Order: bank name A–Z.';
+    return 'Order: state-owned → private, A–Z within each group.';
+  }
+
+  function syncOrderUI(s) {
+    if (orderSelect) orderSelect.value = orderMode;
+    if (lockEl) lockEl.hidden = !(orderMode === 'pagerank' && s.playing);
+    if (noteEl) {
+      noteEl.textContent = orderNote() +
+        ' Shared scale for both modes; striped cells = no data in this window.';
+    }
   }
 
   function edgeInfo(s) {
@@ -58,16 +149,27 @@ DSDV.views.matrix = (function () {
   }
 
   function init(el) {
-    order = groupOrder();
+    const s0 = state().get();
+    order = computeOrder(orderMode, s0);
     pos = {};
     order.forEach((id, k) => { pos[id] = k; });
     grid = order.length * STEP - GAP;
     const W = LBL + grid + 2;
     const cbY = TOP + grid + 26;
     const H = cbY + 40;
+    const hasCluster = !!(data().clusterOrder() && data().clusterOrder().order);
 
     el.innerHTML =
       '<div class="matrix-title"></div>' +
+      '<div class="matrix-controls">' +
+      '<label>Order <select class="mx-order" aria-label="Matrix order">' +
+      '<option value="group">Group (state → private)</option>' +
+      '<option value="pagerank">PageRank (current window)</option>' +
+      (hasCluster ? '<option value="cluster">Cluster (fixed)</option>' : '') +
+      '<option value="name">Name A–Z</option>' +
+      '</select></label>' +
+      '<span class="mx-lock muted" hidden>Order locked during Play</span>' +
+      '</div>' +
       '<div class="matrix-wrap">' +
       '<div class="matrix-chart"></div>' +
       '<div class="pair-panel">' +
@@ -88,9 +190,11 @@ DSDV.views.matrix = (function () {
       '<p class="pair-hint">Sparkline: raw &amp; residual, 88 windows, y fixed −0.4 to 0.9. ' +
       'Click to jump to a window.</p>' +
       '</div></div></div>' +
-      '<p class="matrix-note">Order: state-owned → private, A–Z within each group. ' +
-      'Shared scale for both modes; striped cells = no data in this window.</p>';
+      '<p class="matrix-note"></p>';
     titleEl = el.querySelector('.matrix-title');
+    noteEl = el.querySelector('.matrix-note');
+    orderSelect = el.querySelector('.mx-order');
+    lockEl = el.querySelector('.mx-lock');
     host = el.querySelector('.matrix-chart');
     panel = {
       empty: el.querySelector('.pair-empty'),
@@ -102,6 +206,14 @@ DSDV.views.matrix = (function () {
       diff: el.querySelector('.pv-diff'),
       edge: el.querySelector('.pair-edge')
     };
+    orderSelect.addEventListener('change', () => {
+      orderMode = orderSelect.value;
+      const s = state().get();
+      lockedOrder = (orderMode === 'pagerank' && s.playing) ? pagerankOrder(s) : null;
+      setOrder(computeOrder(orderMode, s));
+      syncOrderUI(s);
+      render(s);
+    });
 
     svg = d3.select(host).append('svg').attr('width', W).attr('height', H)
       .attr('role', 'img').attr('aria-label', '19 by 19 correlation matrix');
@@ -116,7 +228,7 @@ DSDV.views.matrix = (function () {
     d3.range(0, 1.0001, 0.1).forEach(t =>
       grad.append('stop').attr('offset', (t * 100) + '%').attr('stop-color', color(-0.8 + 1.6 * t)));
 
-    // Cells: one join, keyed by pair id; only fill changes on window/mode updates
+    // Cells: one join, keyed by pair id; fill changes on window/mode, x/y on order.
     const cells = [];
     order.forEach(r => order.forEach(c => cells.push({ key: r + '|' + c, r, c, diag: r === c })));
     cellsG = svg.append('g');
@@ -132,17 +244,19 @@ DSDV.views.matrix = (function () {
         const s = state().get();
         state().set({ selectedPair: s.selectedPair === key ? null : key }, 'matrix');
       });
-    cellsG.selectAll('text').data(order).join('text')
+    diagSel = cellsG.selectAll('text').data(order, d => d).join('text')
       .attr('class', 'mx-diag-mark')
       .attr('x', id => LBL + pos[id] * STEP + CELL / 2)
       .attr('y', id => TOP + pos[id] * STEP + CELL / 2)
       .attr('text-anchor', 'middle').attr('dominant-baseline', 'central')
       .text('—');
 
+    boundaryG = svg.append('g').attr('class', 'mx-boundaries');
+
     // Labels: dark text + 4px ownership bar (D4 contrast rule)
     const banks = {};
     data().banks().forEach(b => { banks[b.id] = b; });
-    rowSel = svg.append('g').selectAll('g').data(order).join('g')
+    rowSel = svg.append('g').selectAll('g').data(order, d => d).join('g')
       .attr('class', 'mx-row-label');
     rowSel.append('rect')
       .attr('x', LBL - 7).attr('y', id => TOP + pos[id] * STEP + CELL / 2 - 6)
@@ -152,7 +266,7 @@ DSDV.views.matrix = (function () {
       .attr('x', LBL - 11).attr('y', id => TOP + pos[id] * STEP + CELL / 2)
       .attr('text-anchor', 'end').attr('dominant-baseline', 'central')
       .text(id => id);
-    colSel = svg.append('g').selectAll('g').data(order).join('g')
+    colSel = svg.append('g').selectAll('g').data(order, d => d).join('g')
       .attr('class', 'mx-col-label');
     colSel.append('text')
       .attr('x', id => LBL + pos[id] * STEP + CELL / 2).attr('y', TOP - 12)
@@ -193,6 +307,8 @@ DSDV.views.matrix = (function () {
     });
 
     initSpark(el);
+    renderBoundaries();
+    syncOrderUI(s0);
   }
 
   function pickBank(id) {
@@ -280,7 +396,7 @@ DSDV.views.matrix = (function () {
 
   function render(s) {
     if (!svg) return;
-    hideTip();   // a cell under the mouse may change value/position on this render
+    hideTip();
     const dd = data();
     const active = new Set(dd.activeBanks(s.windowIndex));
     titleEl.textContent = (s.mode === 'raw' ? 'Raw' : 'Residual') +
@@ -294,7 +410,6 @@ DSDV.views.matrix = (function () {
     rowSel.classed('inactive', id => !active.has(id));
     colSel.classed('inactive', id => !active.has(id));
 
-    // Selection outlines (D4: border only, never a fill change)
     const marks = [];
     if (s.selectedBank && pos[s.selectedBank] !== undefined) {
       const k = pos[s.selectedBank];
@@ -314,10 +429,17 @@ DSDV.views.matrix = (function () {
       .attr('x', d => d.x).attr('y', d => d.y).attr('width', d => d.w).attr('height', d => d.h);
 
     renderPanel(s);
+    syncOrderUI(s);
   }
 
-  function update(s) {
-    if (s.activeTab !== 'matrix') return;   // hidden tab: skip redraw (§4.1)
+  function update(s, changed) {
+    if (s.playing && !wasPlaying && orderMode === 'pagerank') lockedOrder = pagerankOrder(s);
+    if (!s.playing && wasPlaying) lockedOrder = null;
+    wasPlaying = s.playing;
+    if (s.activeTab !== 'matrix') return;
+    const structural = !changed || changed.some(k =>
+      k === 'mode' || k === 'windowIndex' || k === 'threshold' || k === 'matchRawEdges');
+    if (orderMode === 'pagerank' && !s.playing && structural) setOrder(pagerankOrder(s));
     render(s);
   }
 

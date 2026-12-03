@@ -9,27 +9,48 @@
 <iframe id="f" src="../index.html"></iframe>
 <script>
 // Layout regression probe for src/test_layout.py: window 0 + residual exercises
-// the null-row colspan, the narrow-sidebar table fit and the checked-pill class.
+// the null-row colspan, the narrow-sidebar table fit, the checked-pill class,
+// and the D8 matrix ordering selector/boundaries.
 const f = document.getElementById('f');
 const timer = setInterval(() => {
   const doc = f.contentDocument;
   const w = f.contentWindow;
-  if (!doc || !doc.querySelector('.mx-cell') || !doc.querySelector('.tl-overlay')) return;
+  if (!doc || !doc.querySelector('.mx-cell') || !doc.querySelector('.tl-overlay') ||
+      !doc.querySelector('.mx-order')) return;
   clearInterval(timer);
   w.DSDV.state.set({ windowIndex: 0, mode: 'residual', activeTab: 'matrix' }, 'probe');
   setTimeout(() => {
     const tbl = doc.querySelector('.ranking-table');
     const pill = [...doc.querySelectorAll('.radio-pill')].find(p => p.querySelector('input').checked);
-    document.title = JSON.stringify({
+    const sel = doc.querySelector('.mx-order');
+    const lines = () => doc.querySelectorAll('.mx-boundaries line').length;
+    const r = {
       scrollW: doc.documentElement.scrollWidth,
       clientW: doc.documentElement.clientWidth,
       tableScrollW: tbl.scrollWidth,
       tableHostW: tbl.parentElement.clientWidth,
       nullColspan: doc.querySelector('.ranking-table tr.inactive .rk-pr').getAttribute('colspan'),
-      stripes: [...doc.querySelectorAll('.mx-cell')].filter(r => r.getAttribute('fill') === 'url(#mx-null)').length,
+      stripes: [...doc.querySelectorAll('.mx-cell')].filter(x => x.getAttribute('fill') === 'url(#mx-null)').length,
       pillOn: pill.classList.contains('on'),
-      pillBg: getComputedStyle(pill).backgroundColor
-    });
+      pillBg: getComputedStyle(pill).backgroundColor,
+      orderOptions: [...sel.options].map(o => o.value),
+      groupLines: lines()
+    };
+    const setOrder = v => { sel.value = v; sel.dispatchEvent(new Event('change')); };
+    setOrder('cluster');
+    setTimeout(() => {
+      r.clusterLines = lines();
+      setOrder('name');
+      setTimeout(() => {
+        r.nameLines = lines();
+        setOrder('pagerank');
+        setTimeout(() => {
+          r.prLines = lines();
+          r.stripesAfterOrder = [...doc.querySelectorAll('.mx-cell')].filter(x => x.getAttribute('fill') === 'url(#mx-null)').length;
+          document.title = JSON.stringify(r);
+        }, 150);
+      }, 150);
+    }, 150);
   }, 300);
 }, 50);
 </script>
