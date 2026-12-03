@@ -54,3 +54,23 @@ Review fixes applied (ponytail-review 25/11):
     table/timeline/matrix
 Browser re-check after refactor: file:// and http:// zero console errors;
   pair click, tooltip, pointercancel-then-hover all behave as expected
+
+2026-12-03 · branch dat/analysis · P3B run (M7 ordering + M8 Analysis + selfCheck)
+Bundle: regenerated js/data_bundle.js (5 sources) after main had stale bundle;
+  python src/make_bundle.py --check → OK (network_data, summary, centrality,
+  cluster_order, sensitivity). file:// boot confirmed: 88 windows · 19 banks.
+Harness: python src/test_data.py → 27/27 PASS (adds DSDV.data.selfCheck report)
+  V-SC centrality: 2376 cells, max|PR diff| 5.000e-06, max|strength diff| 5.329e-15
+  V-SC averages: max |browser pair-mean − summary.csv| 5.00e-05
+Layout: python src/test_layout.py → 12/12 PASS (adds D8 ordering:
+  group/PageRank/cluster/name options, group boundary 2 lines, cluster boundary
+  4 lines, name/PageRank no boundaries, null stripes survive reorder)
+Analysis: python src/test_analysis.py → 10/10 PASS (Q1 1672 cells + click sets
+  window/bank, Q3 3 group lines + n=3/120/48, Q4A/Q4B charts, Q4C 3 rows,
+  no horizontal scroll; V-17 probe included)
+Python: python src/verify.py → ALL CHECKS PASSED (web snapshot still absent on
+  this branch; PR#15 adds it separately)
+Wording audit V-14: after a minimal approved wording pass, the banner is the only
+  place the forbidden terms appear in index.html/js/report. js/network.js legend
+  now says "Co-movement is a proxy only."; S1/S2 skeleton points to the banner.
+  No network logic was changed.

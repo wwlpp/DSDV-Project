@@ -4,7 +4,7 @@
 
 **Problem.** Banks are linked through lending, deposits and shared investors, but bilateral interbank data is not public. We build a proxy network from daily stock-price co-movement of 19 Vietnamese listed banks and make it interactive.
 
-**What the network is.** Edge = two stocks moved together in a 250-day window. It shows co-movement, not causation, contagion or systemic importance.
+**What the network is.** Edge = two stocks moved together in a 250-day window. It shows co-movement only; the app banner states what it does not imply.
 
 **Questions.**
 1. Which banks are central, and how does this change over time?
