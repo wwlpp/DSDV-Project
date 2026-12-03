@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>pending</title>
+<style>html,body{margin:0;height:100%;overflow:hidden}iframe{border:0;width:100%;height:100%}</style>
+</head>
+<body>
+<iframe id="f" src="../index.html"></iframe>
+<script>
+const f = document.getElementById('f');
+const timer = setInterval(() => {
+  const doc = f.contentDocument;
+  const w = f.contentWindow;
+  if (!doc || !doc.querySelector('.an-tabs')) return;
+  clearInterval(timer);
+  w.DSDV.state.set({ activeTab: 'analysis' }, 'probe');
+  setTimeout(() => {
+    const r = {};
+    r.q1Cells = doc.querySelectorAll('.an-section:not([hidden]) .an-cell').length;
+    const firstCell = doc.querySelector('.an-section:not([hidden]) .an-cell');
+    if (firstCell) firstCell.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const s1 = w.DSDV.state.get();
+    r.clickWindow = s1.windowIndex;
+    r.clickBank = s1.selectedBank;
+    const q3btn = doc.querySelector('.an-tabs button[data-sec="q3"]');
+    q3btn.click();
+    setTimeout(() => {
+      r.q3Paths = doc.querySelectorAll('.an-section:not([hidden]) path').length;
+      r.q3Legend = doc.querySelector('.an-section:not([hidden]) .an-legend').textContent;
+      const q4btn = doc.querySelector('.an-tabs button[data-sec="q4"]');
+      q4btn.click();
+      setTimeout(() => {
+        r.q4aPaths = doc.querySelectorAll('.an-q4a path').length;
+        r.q4bPaths = doc.querySelectorAll('.an-q4b path').length;
+        r.q4cRows = doc.querySelectorAll('.an-table4c tbody tr').length;
+        let maxMs = 0;
+        for (let i = 0; i < 88; i++) {
+          const t0 = w.performance.now();
+          w.DSDV.state.set({ windowIndex: i }, 'perf');
+          maxMs = Math.max(maxMs, w.performance.now() - t0);
+        }
+        r.maxUpdateMs = maxMs;
+        r.scrollW = doc.documentElement.scrollWidth;
+        r.clientW = doc.documentElement.clientWidth;
+        document.title = JSON.stringify(r);
+      }, 300);
+    }, 300);
+  }, 300);
+}, 50);
+</script>
+</body>
+</html>
