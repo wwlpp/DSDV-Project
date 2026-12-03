@@ -13,10 +13,7 @@
     timeline: 'view-timeline',
     ranking: 'view-ranking'
   };
-  const PENDING = {
-    network: ['Network view', 'js/network.js (Tín) plugs into this container through DSDV.views.network. The container and the init/update contract are ready; integration lands with PR#4.'],
-    analysis: ['Analysis views', 'Q1 (tier heatmap), Q3 (ownership groups) and Q4 (sensitivity) arrive in PR#4.']
-  };
+  const PENDING = {};
   let playTimer = null;
 
   function initControls() {
@@ -49,8 +46,7 @@
       if (view && typeof view.init === 'function') {
         view.init(el);
       } else {
-        const [title, note] = PENDING[name];
-        el.innerHTML = '<div class="view-pending"><b>' + title + '</b>' + note + '</div>';
+        el.innerHTML = '<div class="view-pending"><b>' + name + '</b> is not loaded.</div>';
       }
     }
   }
@@ -136,6 +132,7 @@
     }
     $('data-status').textContent =
       data.windowCount() + ' windows · ' + data.bankIds().length + ' banks · data: ' + data.source();
+    DSDV.selfCheck = () => data.selfCheck();
     initControls();
     initTabs();
     initViews();

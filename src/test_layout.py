@@ -3,8 +3,8 @@
 Loads src/layout_probe.html (window 0 + residual + matrix tab) and asserts the
 layout fixes stay fixed: no horizontal scroll, ranking table fits its sidebar,
 null rows use one colspan cell, null cells stay striped, checked pill uses the
-.on class. Needs Chrome (same binary as the report screenshots); exits non-zero
-on any failure.
+.on class, and D8 matrix ordering exposes group/PageRank/cluster/name with the
+expected boundary lines. Needs Chrome; exits non-zero on any failure.
 """
 import functools
 import http.server
@@ -64,6 +64,12 @@ def main() -> int:
         ("null cells striped (132)", r["stripes"] == 132),
         ("checked pill .on class", r["pillOn"] is True),
         ("checked pill navy", r["pillBg"] == "rgb(20, 48, 79)"),
+        ("order options", r["orderOptions"] == ["group", "pagerank", "cluster", "name"]),
+        ("group boundary lines", r["groupLines"] == 2),
+        ("cluster boundary lines", r["clusterLines"] == 4),
+        ("name has no boundaries", r["nameLines"] == 0),
+        ("pagerank has no boundaries", r["prLines"] == 0),
+        ("null stripes survive reorder", r["stripesAfterOrder"] == 132),
     ]
     fail = 0
     for name, ok in checks:

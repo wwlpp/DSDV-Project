@@ -248,8 +248,12 @@ input[type="range"] { width: 100%; accent-color: var(--select); cursor: pointer;
 .tl-overlay { fill: transparent; cursor: crosshair; touch-action: none; }
 .swatch-region { background: rgba(0, 0, 0, 0.06); border: 1px solid var(--border); }
 
-/* Matrix (M6 + S1) */
+/* Matrix (M6 + S1 + M7) */
 .matrix-title { font-size: 13px; font-weight: 650; color: var(--navy); margin-bottom: 8px; }
+.matrix-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; font-size: 12px; color: var(--muted); }
+.mx-order { font: inherit; font-size: 12px; padding: 2px 6px; border: 1px solid var(--border); border-radius: 6px; background: #fff; color: var(--ink); }
+.mx-lock { font-size: 12px; }
+.mx-boundaries line { stroke: #9aa7ba; stroke-width: 1.5; pointer-events: none; }
 .matrix-wrap { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; }
 .matrix-chart { flex: none; }
 .matrix-chart svg { display: block; }
@@ -287,6 +291,33 @@ input[type="range"] { width: 100%; accent-color: var(--select); cursor: pointer;
 .sp-dot { stroke: #fff; stroke-width: 1; }
 .sp-overlay { fill: transparent; }
 .pair-hint { font-size: 12px; color: var(--muted); margin: 4px 0 0; }
+
+/* Analysis (M8) */
+.an-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.an-tabs button {
+  font-size: 12px; padding: 4px 12px; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: #f7f9fc; color: var(--muted);
+}
+.an-tabs button.on { background: var(--navy); border-color: var(--navy); color: #fff; }
+.an-section[hidden] { display: none; }
+.an-note { font-size: 12px; color: var(--muted); margin: 6px 0; }
+.an-chart svg { display: block; width: 100%; height: auto; }
+.an-legend { display: flex; gap: 12px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 6px; }
+.an-leg { display: inline-flex; align-items: center; gap: 6px; }
+.an-swatch { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.an-swatch-null {
+  background: repeating-linear-gradient(45deg, var(--null-a) 0 3px, var(--null-b) 3px 6px);
+  border: 1px solid var(--border);
+}
+.an-grid line { stroke: #eef1f6; }
+.an-winmark, .an-bankmark { pointer-events: none; }
+.an-q4a, .an-q4b, .an-q4c { margin-bottom: 16px; }
+.an-q4a h3, .an-q4b h3, .an-q4c h3 { font-size: 13px; color: var(--navy); margin: 0 0 6px; }
+.an-table4c { width: 100%; border-collapse: collapse; font-size: 12px; }
+.an-table4c th, .an-table4c td { border-bottom: 1px solid #eef1f6; padding: 4px 6px; text-align: left; }
+.an-table4c th { color: var(--muted); font-weight: 600; }
+.an-table4c td { font-variant-numeric: tabular-nums; }
 
 /* Tooltip shared by all views */
 #tooltip {

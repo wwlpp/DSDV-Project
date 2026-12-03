@@ -280,6 +280,51 @@ DSDV.data = (function () {
     };
   }
 
+  /* V-SC: browser recomputation vs centrality.json on the verified grid, and
+   * browser pair means vs summary.csv. Returns a small report for the console
+   * and docs/web_selfcheck_log.txt; the Node harness asserts the same values. */
+  function selfCheck() {
+    let maxPR = 0, maxST = 0, maxAvg = 0, bad = 0, cells = 0;
+    const grid = centrality && centrality.meta ? centrality.meta.thresholds.map(Number) : [];
+    const variants = [
+      { mode: 'raw', matchRawEdges: false },
+      { mode: 'residual', matchRawEdges: true },
+      { mode: 'residual', matchRawEdges: false }
+    ];
+    for (let i = 0; i < net.windows.length; i++) {
+      for (const mode of ['raw', 'residual']) {
+        const vals = net.windows[i][mode].filter(c => c != null);
+        const mean = vals.reduce((a, b) => a + b, 0) / vals.length;
+        maxAvg = Math.max(maxAvg, Math.abs(mean - summary[i][mode]));
+      }
+      for (const t of grid) {
+        for (const v of variants) {
+          const opts = { mode: v.mode, threshold: t, matchRawEdges: v.matchRawEdges };
+          const entry = centralityFor({ ...opts, windowIndex: i });
+          if (!entry) { bad++; continue; }
+          const er = edges(i, opts), act = activeBanks(i);
+          const bp = pagerank(er.edges, act), ds = degreeStrength(er.edges, act);
+          centrality.banks.forEach((id, k) => {
+            const cp = entry.pagerank[k], pp = bp[id];
+            if (cp == null || pp == null) { if (cp !== pp) bad++; }
+            else maxPR = Math.max(maxPR, Math.abs(cp - pp));
+            const cs = entry.strength[k], bs = ds.strength[id];
+            if (cs == null || bs == null) { if (cs !== bs) bad++; }
+            else maxST = Math.max(maxST, Math.abs(cs - bs));
+            if (entry.degree[k] !== ds.degree[id]) bad++;
+          });
+          if (entry.n_edges !== er.edges.length) bad++;
+          if (Math.abs(entry.threshold - er.threshold) > 1e-9) bad++;
+          cells++;
+        }
+      }
+    }
+    return {
+      ok: bad === 0 && maxPR < 0.001 && maxST < 0.001 && maxAvg < 1e-4,
+      cells, maxPR, maxStrength: maxST, maxAvg
+    };
+  }
+
   const api = {
     load,
     edges,
@@ -289,6 +334,7 @@ DSDV.data = (function () {
     tier,
     centralityFor,
     metrics,
+    selfCheck,
     pairKey,
     pairValue,
     FLOOR,

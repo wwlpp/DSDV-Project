@@ -72,16 +72,20 @@ window context and centrality context are never lost.
 |---|---|---|---|---|
 | Ranking | table row + bar | position/length (PR), colour bar (group), tier label | PR 1 decimal; D7 tiers; nulls last | click/Enter selects; neighbours highlighted |
 | Timeline | lines + bands + ticks | y position (avg corr), colour (mode), dash (balanced panel) | y fixed [0, 0.7] both modes | click/drag window; tooltip; jump buttons |
-| Matrix | square cell | colour (reversed RdBu diverging) | shared [−0.8, 0, 0.8] clamp; stripes null; grey diagonal | hover value; cell click → pair panel; label click → bank |
+| Matrix | square cell | colour (reversed RdBu diverging) | shared [−0.8, 0, 0.8] clamp; stripes null; grey diagonal | hover value; cell click → pair panel; label click → bank; order selector group/PageRank/cluster/name |
 | Pair panel | table + sparkline | position (88-window series) | sparkline y fixed [−0.4, 0.9] | click sparkline → window |
+| Q1 heatmap | small rect | colour (tier), position (bank × window) | D7 tiers at raw 0.50 from centrality.json; null striped | click cell → window + selected bank |
+| Q3 groups | lines + IQR band | y position (mean corr), colour (group pair type) | fixed y [−0.2, 0.8]; n=3/120/48 in legend | click → window |
+| Q4 sensitivity | lines + table | position (threshold/date), table cells | 4A current window; 4B 120/250/500 by date; 4C Spearman + same-tier share | follows mode/window |
 
 Selection is a 2px `#08306b` border only (never a fill change); bank labels use dark
 text with a 4px ownership-colour bar for WCAG contrast (D4).
 
 ## 6. Scientific-safety design points
 
-- Fixed banner states what the proxy does not imply; it is the only place those
-  terms appear (wording audit V-14).
+- Fixed banner states what the proxy does not imply. A minimal approved wording pass
+  removed the extra negations from the Network legend and S1/S2 skeleton, so the
+  banner is the only place the forbidden terms appear (wording audit V-14).
 - Timeline annotations are descriptive and window-based: "windows ending May–Aug
   2022" for the residual peak, "Raw-only jump … (window ending 2025-04-18)" for 2025;
   entry markers at 2021-08-10 / 2021-11-04 / 2021-12-02 (errata v3.1).
@@ -90,9 +94,21 @@ text with a 4px ownership-colour bar for WCAG contrast (D4).
   2022-07-27: full-sample residual 0.3049 vs balanced 0.2931.
 - Null banks are never zero: striped cells, N/A rows, excluded from means/PageRank.
 
-## 7. Open items for the 30/11 final
+## 7. P3B additions (2026-12-03)
+
+- Matrix ordering D8 is implemented: group default, PageRank current window
+  (locked during Play), fixed cluster order from `cluster_order.json`, name A–Z.
+  Group/cluster cuts are drawn as boundary lines; selection survives reorder.
+- Analysis tab is implemented: Q1 tier heatmap, Q3 ownership lines + IQR + pair
+  counts, Q4 4A/4B/4C. Q4B/4C use `sensitivity.json` / `centrality.json`.
+- `DSDV.data.selfCheck()` / `DSDV.selfCheck()` expose the V-SC report in-browser.
+- Regression probes: `src/test_layout.py` (12 checks) and `src/test_analysis.py`
+  (10 checks) complement `src/test_data.py` (27 checks).
+
+## 8. Open items for the final
 
 - Tín: Network option evaluation, hairball screenshot at the 137-edge window,
   node-size/encoding rationale.
+- Phương: deploy link for video.
 - Hand sketches of A/B/C (draft currently uses implemented-view screenshots).
-- Internal-evaluation before/after figures (S6).
+- Human internal-evaluation sessions (T1–T3) and before/after figures.

@@ -186,7 +186,7 @@ DSDV.views.network = (function () {
     });
     y += 6;
     ['Edge drawn when ρ ≥ threshold.', 'Grey nodes: no data (N/A),', 'never PageRank 0.',
-     'Co-movement ≠ causation.'].forEach((t, k) =>
+     'Co-movement is a proxy only.'].forEach((t, k) =>
       g.append('text').attr('x', 0).attr('y', y + 13 * k).attr('font-size', 10)
         .attr('fill', MUTED).text(t));
   }
@@ -408,8 +408,8 @@ DSDV.views.network = (function () {
   }
 
   /* Draw the selected bank and its neighbours on top of the dense core. Only on a
-   * selection change: re-inserting the node under the pointer on hover would retrigger
-   * mouseenter and swallow the click. */
+   * selection change: re-inserting the node under the pointer on hover would fire
+   * mouseenter again and swallow the click. */
   function raiseSelection(s) {
     const id = s.selectedBank;
     if (!id || !neighbours.has(id)) return;

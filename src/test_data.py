@@ -102,6 +102,8 @@ d.load().then(() => {
   const off = d.metrics(87, { mode: 'raw', threshold: 0.51, matchRawEdges: true });
   T('metrics on-grid source', on.source === 'centrality.json' && typeof on.pagerank.VIB === 'number');
   T('metrics off-grid source', off.source === 'browser' && typeof off.pagerank.VIB === 'number');
+  const sc = d.selfCheck();
+  T('selfCheck report', sc.ok && sc.cells === 2376 && sc.maxPR < 0.001 && sc.maxAvg < 1e-4);
 
   // Browser vs centrality on the grid (D5 / V-SC): 88 windows x 9 thresholds x 3 variants
   const grid = d.centrality().meta.thresholds.map(Number);
