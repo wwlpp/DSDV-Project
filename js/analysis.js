@@ -100,7 +100,7 @@ DSDV.views.analysis = (function () {
         if (entry) {
           const k = bankIndex[id];
           pr = entry.pagerank[k];
-          if (pr != null) tier = d.tier(pr, entry.degree[k], entry.n_active);
+          if (pr != null) tier = d.tier(pr, entry.degree[k], cen.windows[i].n_active);
         }
         cells.push({ id, i, end, r, tier, pr });
       });
