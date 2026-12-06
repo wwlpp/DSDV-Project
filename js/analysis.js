@@ -312,7 +312,6 @@ DSDV.views.analysis = (function () {
     const y = d3.scaleLinear().domain([0, 0.7]).range([ih, 0]);
     g.append('g').attr('transform', 'translate(0,' + ih + ')')
       .call(d3.axisBottom(x).ticks(d3.utcYear.every(1)).tickFormat(d3.utcFormat('%Y')).tickSizeOuter(0));
-    g.append('g').call(d3.axisLeft(y).ticks(6).tickSizeOuter(0));
     const half = ih / 2;
     ['raw', 'residual'].forEach((mode, mi) => {
       const gg = g.append('g').attr('transform', 'translate(0,' + (mi * half) + ')');
