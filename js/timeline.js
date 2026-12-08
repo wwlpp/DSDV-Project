@@ -22,11 +22,11 @@ DSDV.views.timeline = (function () {
   const REGIONS = [
     {
       from: '2022-05-04', to: '2022-08-24',
-      lines: ['Residual peaks ≈ 0.30 in windows ending May–Aug 2022;',
-              'it rises while four banks enter (windows ending Aug–Dec 2021)']
+      lines: ['Residual peaks ≈ 0.30 (May–Aug 2022);',
+              'it rises as four banks enter (Aug–Dec 2021)']
     },
     {
-      from: '2025-03-20', to: '2025-04-18',
+      from: '2025-03-20', to: '2025-04-18', anchor: 'end',
       lines: ['Raw-only jump: raw +0.14, residual +0.02',
               '(window ending 2025-04-18)']
     }
@@ -93,9 +93,12 @@ DSDV.views.timeline = (function () {
       regions.append('rect')
         .attr('x', x0).attr('y', 0).attr('width', x1 - x0).attr('height', innerH)
         .attr('fill', 'rgba(0,0,0,0.06)');
-      const text = regions.append('text').attr('class', 'tl-annotation').attr('x', x0);
+      // Right-anchored notes end at the plot edge so they cannot overlap the left note.
+      const ax = r.anchor === 'end' ? innerW : x0;
+      const text = regions.append('text').attr('class', 'tl-annotation').attr('x', ax)
+        .attr('text-anchor', r.anchor || 'start');
       r.lines.forEach((ln, k) =>
-        text.append('tspan').attr('x', x0).attr('y', -20 + k * 14).text(ln));
+        text.append('tspan').attr('x', ax).attr('y', -20 + k * 14).text(ln));
     });
 
     // Grid + axes
